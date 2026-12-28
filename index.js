@@ -1,45 +1,51 @@
+const path = require('path')
 const express = require('express');
 const app = express();
-const path = require('path')
+const fs = require('fs');
 
-// npm i cookie-parser
+// npm i -g nodemon
+app.set('view engine','ejs');
 app.use(express.json());
 app.use(express.urlencoded({extended:true}));
-app.use(express.static(path.join(__dirname, 'public')))   // sarii static files ko dhundhne ke liye public folder mei jana pdega like css javascripts // ayega pura path
-// setup ejs as a view engine
-app.set('view engine','ejs');
+app.use(express.static(path.join(__dirname,'public')));
 
 
-app.get(`/`,function(req,res){
-    res.render("index"); // file should be prensent in folder views 
-    
+app.get('/',function(req,res){
+    fs.readdir(`./files`,function(err,files){
+        res.render("index",{files:files});
+    })
+})
+
+app.get('/file/:filename',function(req,res){
+    fs.readFile(`./files/${req.params.filename}`,"utf-8" , function(err,filedata){
+        res.render("show" , {filename:req.params.filename , filedata: filedata });
+        
+    })
 })
 
 
-
-// EJS -> like html but different : npm i ejs
-
-
-// console.log(__dirname+"/public");
-
-//dynamic routing -  hum log kai brr kch routes dekhte h unmei sirf ek hissa change hota h
-// - sbse phle browser pr jao  , url likho jo chahiye press enter , ab us url route ko create kriye , response bhejiye kch bhi
-// ab usi url ko agr dynamic bnana h toh realise karo konsa part dynamic hai aur uss part ke aage route mei : lga do
-
-
-app.get('/profile/:username',function(req,res){ 
-     // req.params ka mtlb jiska aage : h   
-    res.send(`welcome , ${req.params.username}`)
-})
-
-app.get('/profile/:username/:age',function(req,res){
-    
-    res.send(`welcome , ${req.params.username} of age ${req.params.age}`)
+app.get('/edit/:filename',function(req,res){
+      
+    res.render('edit',{filename: req.params.filename})
 })
 
 
+app.post('/edit',function(req,res){
+    fs.rename(`./files/${req.body.previous}`,`./files/${req.body.new}`,function(err){
+        res.redirect("/")
+    })
 
-app.listen(3000, function(){
-    console.log("clear proof");
     
-});
+    
+     
+})
+
+
+app.post('/create',function(req,res){
+  fs.writeFile(`./files/${req.body.title.split(' ').join('')}.txt`,req.body.details , function(err){
+    res.redirect("/")
+  }) 
+})
+
+
+app.listen(8000);
